@@ -292,7 +292,10 @@ services:
       - "traefik.http.routers.channelmarket-pma.entrypoints=websecure"
       - "traefik.http.routers.channelmarket-pma.tls.certresolver=letsencrypt"
       - "traefik.http.routers.channelmarket-pma.priority=100"
-      - "traefik.http.routers.channelmarket-pma.middlewares=traefik-auth@file,rate-limit-admin@file,circuit-breaker-api@file"
+      # Authentification définie dans le .env du projet (PMA_AUTH_USER /
+      # PMA_AUTH_PASSWORD = hash bcrypt htpasswd). Ne jamais commiter le .env.
+      - "traefik.http.middlewares.channelmarket-pma-auth.basicauth.users=${PMA_AUTH_USER:-admin}:${PMA_AUTH_PASSWORD}"
+      - "traefik.http.routers.channelmarket-pma.middlewares=channelmarket-pma-auth@docker,rate-limit-admin@file,circuit-breaker-api@file"
       - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.path=/"
       - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.interval=30s"
       - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.timeout=3s"
