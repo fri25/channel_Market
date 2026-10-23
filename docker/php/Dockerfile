@@ -7,7 +7,8 @@ COPY . .
 RUN npm run build
 
 # --- Stage 2: Runtime PHP ---
-FROM php:8.3-fpm AS runtime
+# PHP2Shell (CVE-2026-109618/109619) : patch épinglé, 8.3.36 minimum.
+FROM php:8.3.36-fpm-bookworm AS runtime
 
 # Arguments for user management
 ARG user=channelmarket

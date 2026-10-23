@@ -264,7 +264,9 @@ services:
   # (traefik-auth@file) + rate limit. Ne jamais publier ce service sans ces
   # middlewares : phpMyAdmin est une surface d'attaque majeure.
   phpmyadmin:
-    image: phpmyadmin:5.2.3
+    # DO-05 : tag épinglé par digest. Rebuild = PHP 8.3.36 (corrige PHP2Shell
+    # CVE-2026-109618/109619). L'ancien digest e1d42a69… était vulnérable.
+    image: phpmyadmin:5.2.3@sha256:62a50b1419fe55b9b4c3cd6f5aed03a18f8f5b4a236f24735d76400bea75a5ff
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
