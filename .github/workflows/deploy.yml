@@ -83,11 +83,18 @@ jobs:
     environment: production
     steps:
     - name: Notify Webhook - Deployment Started
+      env:
+        COMMIT_SHA: ${{ github.sha }}
+        COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
       run: |
+        PAYLOAD=$(jq -n \
+          --arg sha "$COMMIT_SHA" \
+          --arg msg "$COMMIT_MESSAGE" \
+          '{commit_sha:$sha, commit_message:$msg, status:"deploying"}')
         curl -X POST "https://channelmarket.net/webhook/deploy" \
           -H "Content-Type: application/json" \
           -H "X-Deploy-Token: faa82cf54d512bf07b72e29d3501ff24" \
-          -d '{"commit_sha":"${{ github.sha }}", "commit_message":"${{ github.event.head_commit.message }}", "status":"deploying"}' || true # gitleaks:allow
+          -d "$PAYLOAD" || true # gitleaks:allow
 
     - name: Vérification connectivité VPS
       run: |
