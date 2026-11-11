@@ -259,15 +259,17 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Database Administration (phpMyAdmin)
-  # Accessible UNIQUEMENT derrière l'authentification basicAuth de Traefik
-  # (traefik-auth@file) + rate limit. Ne jamais publier ce service sans ces
-  # middlewares : phpMyAdmin est une surface d'attaque majeure.
+  # Database Administration (phpMyAdmin) — localhost uniquement, profil "tools".
+  # Accès : ssh -L 8083:127.0.0.1:8083 audest@<vps> puis http://localhost:8083
+  # Plus de route Traefik publique (db.channelmarket.net retiré).
   phpmyadmin:
     # DO-05 : tag épinglé par digest. Rebuild = PHP 8.3.36 (corrige PHP2Shell
     # CVE-2026-109618/109619). L'ancien digest e1d42a69… était vulnérable.
     image: phpmyadmin:5.2.3@sha256:62a50b1419fe55b9b4c3cd6f5aed03a18f8f5b4a236f24735d76400bea75a5ff
-    restart: unless-stopped
+    profiles:
+      - tools
+    # Outil à la demande : pas de redémarrage automatique.
+    restart: "no"
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -281,27 +283,16 @@ services:
       - /tmp
       - /var/lib/php/sessions
       - /run/apache2
+    ports:
+      # Localhost uniquement : accès via tunnel SSH, jamais par Traefik.
+      - "127.0.0.1:${PMA_PORT:-8083}:80"
     environment:
       - PMA_HOST=db
       - PMA_PORT=3306
       - ARBITRARY=1
     networks:
       - internal
-      - proxy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.channelmarket-pma.rule=Host(`db.${APP_DOMAIN:-channelmarket.net}`)"
-      - "traefik.http.routers.channelmarket-pma.entrypoints=websecure"
-      - "traefik.http.routers.channelmarket-pma.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.channelmarket-pma.priority=100"
-      # Authentification définie dans le .env du projet (PMA_AUTH_USER /
-      # PMA_AUTH_PASSWORD = hash bcrypt htpasswd). Ne jamais commiter le .env.
-      - "traefik.http.middlewares.channelmarket-pma-auth.basicauth.users=${PMA_AUTH_USER:-admin}:${PMA_AUTH_PASSWORD}"
-      - "traefik.http.routers.channelmarket-pma.middlewares=channelmarket-pma-auth@docker,rate-limit-admin@file,circuit-breaker-api@file"
-      - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.path=/"
-      - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.interval=30s"
-      - "traefik.services.channelmarket-pma.loadbalancer.healthcheck.timeout=3s"
-      - "traefik.docker.network=proxy"
+    # Pas de labels Traefik : phpMyAdmin n'est plus exposé sur Internet.
     depends_on:
       db:
         condition: service_healthy
